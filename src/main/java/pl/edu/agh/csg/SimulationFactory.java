@@ -38,6 +38,9 @@ public class SimulationFactory {
     public static final String SOURCE_OF_JOBS = "SOURCE_OF_JOBS";
     public static final String SOURCE_OF_JOBS_DEFAULT = SOURCE_OF_JOBS_PARAMS;
 
+    public  static final String AGGREGATED_ACTIONS = "AGGREGATED_ACTIONS";
+    private static final String AGGREGATED_ACTIONS_DEFAULT = "false";
+
     private static final Gson gson = new Gson();
 
     private int created = 0;
@@ -65,6 +68,9 @@ public class SimulationFactory {
         final String splitLargeJobsStr = maybeParameters.getOrDefault(SPLIT_LARGE_JOBS, SPLIT_LARGE_JOBS_DEFAULT);
         final boolean splitLargeJobs = Boolean.valueOf(splitLargeJobsStr.toLowerCase());
 
+        final String aggregatedActionsStr = maybeParameters.getOrDefault(AGGREGATED_ACTIONS, AGGREGATED_ACTIONS_DEFAULT);
+        final boolean aggregatedActions = Boolean.valueOf(aggregatedActionsStr.toLowerCase());
+
         logger.info("Simulation parameters: ");
         logger.info("-> initialSVmCount: " + initialSVmCount);
         logger.info("-> initialMVmCount: " + initialMVmCount);
@@ -72,6 +78,7 @@ public class SimulationFactory {
         logger.info("-> simulationSpeedUp: " + simulationSpeedUp);
         logger.info("-> queueWaitPenalty: " + queueWaitPenalty);
         logger.info("-> splitLargeJobs: " + splitLargeJobs);
+        logger.info("-> aggregatedActions: " + aggregatedActions);
 
         final List<CloudletDescriptor> jobs;
 
@@ -111,7 +118,9 @@ public class SimulationFactory {
                 }},
                 simulationSpeedUp,
                 queueWaitPenalty,
-                splitted);
+                splitted,
+                aggregatedActions
+        );
     }
 
     private List<CloudletDescriptor> splitLargeJobs(List<CloudletDescriptor> jobs, SimulationSettings settings) {

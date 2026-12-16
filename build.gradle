@@ -44,6 +44,13 @@ dependencies {
     testImplementation 'com.github.stefanbirkner:system-lambda:1.2.0'
 }
 
+test {
+    // system-lambda's withEnvironmentVariable modifies System.getenv() via reflection,
+    // which Java 17 blocks unless these packages are opened to unnamed modules
+    jvmArgs '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang=ALL-UNNAMED'
+}
+
 docker {
     url = 'unix:///var/run/docker.sock'
     javaApplication {

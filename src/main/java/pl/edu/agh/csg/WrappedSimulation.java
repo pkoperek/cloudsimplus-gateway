@@ -37,6 +37,7 @@ public class WrappedSimulation {
     private final Map<String, Integer> initialVmsCount;
     private final SimulationSettings settings;
     private final SimulationHistory simulationHistory;
+    private final boolean aggregatedActions;
     private CloudSimProxy cloudSimProxy;
     private VmCounter vmCounter;
 
@@ -45,7 +46,8 @@ public class WrappedSimulation {
                              Map<String, Integer> initialVmsCount,
                              double simulationSpeedUp,
                              double queueWaitPenalty,
-                             List<CloudletDescriptor> jobs) {
+                             List<CloudletDescriptor> jobs,
+                             boolean aggregatedActions) {
         this.settings = simulationSettings;
         this.identifier = identifier;
         this.initialVmsCount = initialVmsCount;
@@ -53,6 +55,7 @@ public class WrappedSimulation {
         this.simulationSpeedUp = simulationSpeedUp;
         this.queueWaitPenalty = queueWaitPenalty;
         this.simulationHistory = new SimulationHistory();
+        this.aggregatedActions = aggregatedActions;
 
         info("Creating simulation: " + identifier);
     }
@@ -154,6 +157,34 @@ public class WrappedSimulation {
     }
 
     private void executeAction(int action) {
+        if(aggregatedActions) {
+            executeAggregatedAction(action);
+        } else {
+            executeFineGrainedAction(action);
+        }
+    }
+
+    private void executeAggregatedAction(int action) {
+        switch (action) {
+            case 0:
+                // nothing happens
+                break;
+            case 1:
+                // adding a new vm of every type
+                addNewVM(CloudSimProxy.SMALL);
+                addNewVM(CloudSimProxy.MEDIUM);
+                addNewVM(CloudSimProxy.LARGE);
+                break;
+            case 2:
+                // removing randomly one of the vms
+                removeVM(CloudSimProxy.SMALL);
+                removeVM(CloudSimProxy.MEDIUM);
+                removeVM(CloudSimProxy.LARGE);
+                break;
+        }
+    }
+
+    private void executeFineGrainedAction(int action) {
         switch (action) {
             case 0:
                 // nothing happens
