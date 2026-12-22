@@ -10,7 +10,6 @@ public class SimulationSettings {
     private final long hostRam;
     private final long hostSize;
     private final int hostPeCnt;
-    private final int defaultInitialVmCount;
     private final double queueWaitPenalty;
     private final long datacenterHostsCnt;
     private final long basicVmRam;
@@ -28,7 +27,6 @@ public class SimulationSettings {
         hostRam = Long.parseLong(withDefault("HOST_RAM", "65536"));
         hostSize = Long.parseLong(withDefault("HOST_SIZE", "16000"));
         hostPeCnt = Integer.parseInt(withDefault("HOST_PE_CNT", "14"));
-        defaultInitialVmCount = Integer.parseInt(withDefault("INITIAL_VM_COUNT", "10"));
         queueWaitPenalty = Double.parseDouble(withDefault("QUEUE_WAIT_PENALTY", "0.00001"));
         datacenterHostsCnt = Long.parseLong(withDefault("DATACENTER_HOSTS_CNT", "3000"));
         basicVmRam = Long.parseLong(withDefault("BASIC_VM_RAM", "8192"));
@@ -50,7 +48,6 @@ public class SimulationSettings {
                 "\n, hostRam=" + hostRam +
                 "\n, hostSize=" + hostSize +
                 "\n, hostPeCnt=" + hostPeCnt +
-                "\n, defaultInitialVmCount=" + defaultInitialVmCount +
                 "\n, queueWaitPenalty=" + queueWaitPenalty +
                 "\n, datacenterHostsCnt=" + datacenterHostsCnt +
                 "\n, basicVmRam=" + basicVmRam +
@@ -83,10 +80,6 @@ public class SimulationSettings {
 
     public int getHostPeCnt() {
         return hostPeCnt;
-    }
-
-    public int getDefaultInitialVmCount() {
-        return defaultInitialVmCount;
     }
 
     public double getQueueWaitPenalty() {
