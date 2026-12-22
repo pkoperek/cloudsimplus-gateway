@@ -302,16 +302,16 @@ public class WrappedSimulation {
         };
     }
 
-    private double safeMean(double[] cpuPercentUsage) {
-        if (cpuPercentUsage.length == 0) {
+    private double safeMean(double[] values) {
+        if (values.length == 0) {
             return 0.0;
         }
 
-        if (cpuPercentUsage.length == 1) {
-            return cpuPercentUsage[0];
+        if (values.length == 1) {
+            return values[0];
         }
 
-        return StatUtils.mean(cpuPercentUsage);
+        return StatUtils.mean(values);
     }
 
     private double calculateReward() {
