@@ -1,5 +1,6 @@
 package pl.edu.agh.csg;
 
+import org.cloudbus.cloudsim.brokers.DatacenterBroker;
 import org.cloudbus.cloudsim.brokers.DatacenterBrokerSimple;
 import org.cloudbus.cloudsim.cloudlets.Cloudlet;
 import org.cloudbus.cloudsim.cloudlets.CloudletSimple;
@@ -10,9 +11,11 @@ import org.cloudbus.cloudsim.datacenters.Datacenter;
 import org.cloudbus.cloudsim.vms.Vm;
 import org.cloudbus.cloudsim.vms.VmSimple;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Fixed version of the original class - uses list of currently executable VMs
@@ -23,6 +26,13 @@ public class DatacenterBrokerFirstFitFixed extends DatacenterBrokerSimple {
      * The index of the last Vm used to place a Cloudlet.
      */
     private int lastVmIndex;
+
+    /**
+     * Cloudlet id -> time at which the queued Cloudlet should enter the cluster
+     * (submission time + submission delay).
+     * Keyed by id, because Cloudlet's hashCode depends on its broker, which changes on submit and reset.
+     */
+    private final Map<Long, Double> readyTimes = new HashMap<>();
 
     /**
      * Creates a DatacenterBroker object.
@@ -50,6 +60,25 @@ public class DatacenterBrokerFirstFitFixed extends DatacenterBrokerSimple {
     }
 
     @Override
+    public DatacenterBroker submitCloudletList(final List<? extends Cloudlet> list) {
+        // has to happen before calling super: it may dispatch the cloudlets immediately
+        final double now = getSimulation().clock();
+        list.forEach(c -> readyTimes.put(c.getId(), now + c.getSubmissionDelay()));
+        return super.submitCloudletList(list);
+    }
+
+    /**
+     * The submission delay counts from the moment the Cloudlet was submitted to the broker,
+     * not from the moment a VM became free - time spent in the queue has to be subtracted.
+     */
+    private double remainingSubmissionDelay(final Cloudlet cloudlet) {
+        final Double readyTime = readyTimes.remove(cloudlet.getId());
+        return readyTime == null
+                ? cloudlet.getSubmissionDelay()
+                : Math.max(0.0, readyTime - getSimulation().clock());
+    }
+
+    @Override
     protected void requestDatacentersToCreateWaitingCloudlets() {
         final List<Cloudlet> scheduled = new LinkedList<>();
         final List<Cloudlet> cloudletWaitingList = getCloudletWaitingList();
@@ -71,8 +100,12 @@ public class DatacenterBrokerFirstFitFixed extends DatacenterBrokerSimple {
             ((VmSimple) selectedVm).removeExpectedFreePesNumber(cloudlet.getNumberOfPes());
 
             cloudlet.setVm(selectedVm);
-            send(getDatacenter(selectedVm),
-                    cloudlet.getSubmissionDelay(), CloudSimTags.CLOUDLET_SUBMIT, cloudlet);
+            send(
+                    getDatacenter(selectedVm),
+                    remainingSubmissionDelay(cloudlet),
+                    CloudSimTags.CLOUDLET_SUBMIT,
+                    cloudlet
+            );
             cloudlet.setLastTriedDatacenter(getDatacenter(selectedVm));
             getCloudletCreatedList().add(cloudlet);
             scheduled.add(cloudlet);

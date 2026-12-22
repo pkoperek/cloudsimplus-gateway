@@ -1,6 +1,7 @@
 package pl.edu.agh.csg;
 
 import com.google.gson.Gson;
+import org.apache.commons.math3.util.IntegerSequence;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -36,6 +37,33 @@ public class IntegrationTest {
 
         multiSimulationEnvironment.reset(simulationId);
         multiSimulationEnvironment.step(simulationId, 0);
+        multiSimulationEnvironment.close(simulationId);
+    }
+
+    @Test
+    public void testSimulationObservationInBetween() {
+        List<CloudletDescriptor> jobs = new ArrayList<>();
+        for(int i = 0; i < 20; i++) {
+            CloudletDescriptor cloudletDescriptor = new CloudletDescriptor(i, 0, 41 * 10000, 1);
+            jobs.add(cloudletDescriptor);
+        }
+
+        Map<String, String> parameters = new HashMap<>();
+        parameters.put(SimulationFactory.SOURCE_OF_JOBS_PARAMS_JOBS, gson.toJson(jobs));
+        parameters.put(SimulationFactory.AGGREGATED_ACTIONS, "true");
+        parameters.put(SimulationFactory.SIMULATION_SPEEDUP, "5");
+
+        final String simulationId = multiSimulationEnvironment.createSimulation(parameters);
+
+        multiSimulationEnvironment.reset(simulationId);
+
+        System.out.println("Observations");
+        for(int i = 0; i < 12; i++) {
+            SimulationStepResult stepResult = multiSimulationEnvironment.step(simulationId, 0);
+            double avgCPUUtilization = stepResult.getObs()[1];
+            System.out.println("-> Step: " + i + " " + avgCPUUtilization);
+            assertNotEquals(0.0, avgCPUUtilization);
+        }
         multiSimulationEnvironment.close(simulationId);
     }
 
