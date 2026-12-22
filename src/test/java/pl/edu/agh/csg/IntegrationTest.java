@@ -68,6 +68,31 @@ public class IntegrationTest {
     }
 
     @Test
+    public void testSplittingLargeJobsKeepsIdsUnique() {
+        // ids are not consecutive: parts of the job 5 must not reuse the id of the job 20
+        List<CloudletDescriptor> jobs = Arrays.asList(
+                new CloudletDescriptor(5, 0, 4 * 10000, 4),
+                new CloudletDescriptor(20, 0, 10000, 1)
+        );
+        Map<String, String> parameters = new HashMap<>();
+        parameters.put(SimulationFactory.SOURCE_OF_JOBS_PARAMS_JOBS, gson.toJson(jobs));
+
+        final String simulationId = multiSimulationEnvironment.createSimulation(parameters);
+        multiSimulationEnvironment.reset(simulationId);
+
+        boolean done = false;
+        for (int i = 0; i < 20 && !done; i++) {
+            done = multiSimulationEnvironment.step(simulationId, 0).isDone();
+        }
+        final int finishedCount = multiSimulationEnvironment
+                .retrieveValidSimulation(simulationId).getSimulation().getFinishedCount();
+        multiSimulationEnvironment.close(simulationId);
+
+        // 4 parts of the job 5 + the job 20
+        assertEquals(5, finishedCount);
+    }
+
+    @Test
     public void testSimulationWithSingleJob() {
         // Job should start after 10 iterations and last for next 10
         // The job below is "large" - it will be split into chunks of 2 cores each

@@ -133,7 +133,8 @@ public class SimulationFactory {
         //final int hostPeCnt = (int) settings.getBasicVmPeCnt();
         final int hostPeCnt = 1;
 
-        int splittedId = jobs.size() * 10;
+        // ids have to be unique: start after the highest one used in the input
+        int splittedId = jobs.stream().mapToInt(CloudletDescriptor::getJobId).max().orElse(-1) + 1;
 
         List<CloudletDescriptor> splitted = new ArrayList<>();
         for(CloudletDescriptor cloudletDescriptor : jobs) {
