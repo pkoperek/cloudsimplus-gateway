@@ -38,6 +38,9 @@ public class WrappedSimulation {
     private final SimulationSettings settings;
     private final SimulationHistory simulationHistory;
     private final boolean aggregatedActions;
+    private final long actionCooldownSteps;
+    private long currentStep = 0;
+    private long nextActionAllowedAtStep = 0;
     private CloudSimProxy cloudSimProxy;
     private VmCounter vmCounter;
 
@@ -47,7 +50,12 @@ public class WrappedSimulation {
                              double simulationSpeedUp,
                              double queueWaitPenalty,
                              List<CloudletDescriptor> jobs,
-                             boolean aggregatedActions) {
+                             boolean aggregatedActions,
+                             double actionCooldownSeconds) {
+        if (!(actionCooldownSeconds >= 0)) {
+            throw new IllegalArgumentException("Action cooldown can't be negative: " + actionCooldownSeconds);
+        }
+
         this.settings = simulationSettings;
         this.identifier = identifier;
         this.initialVmsCount = initialVmsCount;
@@ -56,6 +64,8 @@ public class WrappedSimulation {
         this.queueWaitPenalty = queueWaitPenalty;
         this.simulationHistory = new SimulationHistory();
         this.aggregatedActions = aggregatedActions;
+        // counted in steps, as comparing the simulation clock is prone to rounding errors
+        this.actionCooldownSteps = (long) Math.ceil(actionCooldownSeconds / simulationSpeedUp / INTERVAL);
 
         info("Creating simulation: " + identifier);
     }
@@ -77,6 +87,8 @@ public class WrappedSimulation {
 
         // first attempt to store some memory
         metricsStorage.clear();
+        this.currentStep = 0;
+        this.nextActionAllowedAtStep = 0;
         this.vmCounter = new VmCounter(this.settings.getMaxVmsPerSize());
         this.vmCounter.initializeCapacity(CloudSimProxy.SMALL, initialVmsCount.get(CloudSimProxy.SMALL));
         this.vmCounter.initializeCapacity(CloudSimProxy.MEDIUM, initialVmsCount.get(CloudSimProxy.MEDIUM));
@@ -120,6 +132,7 @@ public class WrappedSimulation {
         long startAction = System.nanoTime();
         executeAction(action);
         long stopAction = System.nanoTime();
+        currentStep++;
         cloudSimProxy.runFor(INTERVAL);
 
         long startMetrics = System.nanoTime();
@@ -157,10 +170,23 @@ public class WrappedSimulation {
     }
 
     private void executeAction(int action) {
+        if (currentStep < nextActionAllowedAtStep) {
+            debug("Action " + action + " ignored: cooldown is active for the next "
+                    + (nextActionAllowedAtStep - currentStep) + " step(s)");
+            return;
+        }
+
+        final long vmsBefore = vmCounter.getAllStartedVmsCount();
         if(aggregatedActions) {
             executeAggregatedAction(action);
         } else {
             executeFineGrainedAction(action);
+        }
+
+        // only actions which actually changed the infrastructure start the cooldown
+        // (a single action never both adds and removes VMs, so comparing the totals is enough)
+        if (vmCounter.getAllStartedVmsCount() != vmsBefore) {
+            nextActionAllowedAtStep = currentStep + actionCooldownSteps;
         }
     }
 

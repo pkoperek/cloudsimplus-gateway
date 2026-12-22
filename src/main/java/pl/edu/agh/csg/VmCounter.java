@@ -36,4 +36,9 @@ public class VmCounter {
     public long getStartedVms(String type) {
         return getCurrentOfType(type);
     }
+
+    public long getAllStartedVmsCount() {
+        return this.vmCounts.values().stream().mapToLong(Long::longValue).sum();
+    }
+
 }

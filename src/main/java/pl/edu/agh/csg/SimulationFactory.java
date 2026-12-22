@@ -41,6 +41,10 @@ public class SimulationFactory {
     public  static final String AGGREGATED_ACTIONS = "AGGREGATED_ACTIONS";
     private static final String AGGREGATED_ACTIONS_DEFAULT = "false";
 
+    // Minimal time (in seconds of the simulated, i.e. not sped up, time) between two scaling actions.
+    public static final String ACTION_COOLDOWN_SECONDS = "ACTION_COOLDOWN_SECONDS";
+    public static final String ACTION_COOLDOWN_SECONDS_DEFAULT = "0";
+
     private static final Gson gson = new Gson();
 
     private int created = 0;
@@ -71,6 +75,9 @@ public class SimulationFactory {
         final String aggregatedActionsStr = maybeParameters.getOrDefault(AGGREGATED_ACTIONS, AGGREGATED_ACTIONS_DEFAULT);
         final boolean aggregatedActions = Boolean.valueOf(aggregatedActionsStr.toLowerCase());
 
+        final String actionCooldownSecondsStr = maybeParameters.getOrDefault(ACTION_COOLDOWN_SECONDS, ACTION_COOLDOWN_SECONDS_DEFAULT);
+        final double actionCooldownSeconds = Double.parseDouble(actionCooldownSecondsStr);
+
         logger.info("Simulation parameters: ");
         logger.info("-> initialSVmCount: " + initialSVmCount);
         logger.info("-> initialMVmCount: " + initialMVmCount);
@@ -79,6 +86,7 @@ public class SimulationFactory {
         logger.info("-> queueWaitPenalty: " + queueWaitPenalty);
         logger.info("-> splitLargeJobs: " + splitLargeJobs);
         logger.info("-> aggregatedActions: " + aggregatedActions);
+        logger.info("-> actionCooldownSeconds: " + actionCooldownSeconds);
 
         final List<CloudletDescriptor> jobs;
 
@@ -119,7 +127,8 @@ public class SimulationFactory {
                 simulationSpeedUp,
                 queueWaitPenalty,
                 splitted,
-                aggregatedActions
+                aggregatedActions,
+                actionCooldownSeconds
         );
     }
 
