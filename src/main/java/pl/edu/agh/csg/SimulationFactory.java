@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static pl.edu.agh.csg.Defaults.withDefault;
+
 public class SimulationFactory {
 
     private static final Logger logger = LoggerFactory.getLogger(SimulationFactory.class.getName());
@@ -42,6 +44,7 @@ public class SimulationFactory {
     private static final String AGGREGATED_ACTIONS_DEFAULT = "false";
 
     // Minimal time (in seconds of the simulated, i.e. not sped up, time) between two scaling actions.
+    // Simulation parameter takes precedence over the environment variable with the same name.
     public static final String ACTION_COOLDOWN_SECONDS = "ACTION_COOLDOWN_SECONDS";
     public static final String ACTION_COOLDOWN_SECONDS_DEFAULT = "0";
 
@@ -75,7 +78,9 @@ public class SimulationFactory {
         final String aggregatedActionsStr = maybeParameters.getOrDefault(AGGREGATED_ACTIONS, AGGREGATED_ACTIONS_DEFAULT);
         final boolean aggregatedActions = Boolean.valueOf(aggregatedActionsStr.toLowerCase());
 
-        final String actionCooldownSecondsStr = maybeParameters.getOrDefault(ACTION_COOLDOWN_SECONDS, ACTION_COOLDOWN_SECONDS_DEFAULT);
+        final String actionCooldownSecondsStr = maybeParameters.getOrDefault(
+                ACTION_COOLDOWN_SECONDS,
+                withDefault(ACTION_COOLDOWN_SECONDS, ACTION_COOLDOWN_SECONDS_DEFAULT));
         final double actionCooldownSeconds = Double.parseDouble(actionCooldownSecondsStr);
 
         logger.info("Simulation parameters: ");

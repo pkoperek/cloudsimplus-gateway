@@ -26,7 +26,7 @@ repositories {
 
 sourceCompatibility = 1.17
 targetCompatibility = 1.17
-def dockerImageTag = 'pkoperek/cloudsimplus-gateway:1.9.3'
+def dockerImageTag = 'pkoperek/cloudsimplus-gateway:1.9.4'
 
 // In this section you declare the dependencies for your production and test code
 dependencies {

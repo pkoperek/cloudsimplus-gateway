@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
+import static com.github.stefanbirkner.systemlambda.SystemLambda.withEnvironmentVariable;
 import static org.junit.Assert.assertArrayEquals;
 
 public class ActionCooldownTest {
@@ -47,6 +48,24 @@ public class ActionCooldownTest {
         final String id = createSimulation(null, false);
         assertArrayEquals(new long[]{22, 20, 18},
                 coresAfterActions(id, REMOVE_SMALL, REMOVE_SMALL, REMOVE_SMALL));
+    }
+
+    @Test
+    public void testDefaultCooldownIsTakenFromEnvironmentVariable() throws Exception {
+        withEnvironmentVariable(SimulationFactory.ACTION_COOLDOWN_SECONDS, "120").execute(() -> {
+            final String id = createSimulation(null, false);
+            assertArrayEquals(new long[]{22, 22, 20},
+                    coresAfterActions(id, REMOVE_SMALL, REMOVE_SMALL, REMOVE_SMALL));
+        });
+    }
+
+    @Test
+    public void testParameterOverridesEnvironmentVariable() throws Exception {
+        withEnvironmentVariable(SimulationFactory.ACTION_COOLDOWN_SECONDS, "120").execute(() -> {
+            final String id = createSimulation("0", false);
+            assertArrayEquals(new long[]{22, 20, 18},
+                    coresAfterActions(id, REMOVE_SMALL, REMOVE_SMALL, REMOVE_SMALL));
+        });
     }
 
     @Test
