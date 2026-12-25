@@ -20,6 +20,7 @@ import org.cloudsimplus.listeners.EventListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -29,6 +30,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -51,17 +53,26 @@ public class CloudSimProxy {
     private final double simulationSpeedUp;
     private final Map<Long, Double> originalSubmissionDelay = new HashMap<>();
     private final Random random = new Random(System.currentTimeMillis());
+    // all the jobs: ordered by group and then by the submission delay
     private final List<Cloudlet> jobs = new ArrayList<>();
+    // groups which wait until all the jobs from the previous ones are finished
+    private final Queue<List<Cloudlet>> pendingGroups = new ArrayDeque<>();
     private final List<Cloudlet> potentiallyWaitingJobs = new ArrayList<>(1024);
     private final List<Cloudlet> alreadyStarted = new ArrayList<>(128);
     private final Set<Long> finishedIds = new HashSet<>();
+    // number of jobs in the groups which were already started
+    private int releasedJobsCount = 0;
     private int toAddJobId = 0;
     private int previousIntervalJobId = 0;
     private int nextVmId;
 
+    /**
+     * @param jobGroups groups of jobs in the order of execution. A group starts once all jobs from the previous
+     *                  one are finished. Submission delays are relative to the start of the group.
+     */
     public CloudSimProxy(SimulationSettings settings,
                          Map<String, Integer> initialVmsCount,
-                         List<Cloudlet> inputJobs,
+                         List<List<Cloudlet>> jobGroups,
                          double simulationSpeedUp) {
         this.settings = settings;
         this.cloudSim = new CloudSim(0.01);
@@ -81,11 +92,14 @@ public class CloudSimProxy {
         broker.submitVmList(mediumVmList);
         broker.submitVmList(largeVmList);
 
-        this.jobs.addAll(inputJobs);
-        Collections.sort(this.jobs, new DelayCloudletComparator());
-        this.jobs.forEach(c -> originalSubmissionDelay.put(c.getId(), c.getSubmissionDelay()));
+        for (List<Cloudlet> jobGroup : jobGroups) {
+            final List<Cloudlet> sortedGroup = new ArrayList<>(jobGroup);
+            Collections.sort(sortedGroup, new DelayCloudletComparator());
+            this.jobs.addAll(sortedGroup);
+            this.pendingGroups.add(sortedGroup);
+        }
 
-        scheduleAdditionalCloudletProcessingEvent(this.jobs);
+        startNextGroupIfReady();
 
         this.cloudSim.startSync();
         this.runFor(0.1);
@@ -97,6 +111,42 @@ public class CloudSimProxy {
 
     public int getFinishedCount() {
         return finishedIds.size();
+    }
+
+    private void startNextGroupIfReady() {
+        if (pendingGroups.isEmpty() || finishedIds.size() < releasedJobsCount) {
+            return;
+        }
+
+        final List<Cloudlet> group = pendingGroups.remove();
+        final double groupStart = clock();
+
+        // needs delays relative to the current time, so has to be called before they are changed below
+        scheduleAdditionalCloudletProcessingEvent(group);
+
+        group.forEach(c -> {
+            final double submissionTime = groupStart + c.getSubmissionDelay();
+            c.setSubmissionDelay(submissionTime);
+            originalSubmissionDelay.put(c.getId(), submissionTime);
+        });
+        releasedJobsCount += group.size();
+
+        logger.info("Starting a group of " + group.size() + " jobs at " + groupStart
+                + ", groups left: " + pendingGroups.size());
+    }
+
+    private void keepSimulationAliveUntilNextGroup(final double interval) {
+        // CloudSim shuts down for good as soon as there are no future events, which might happen
+        // when the current group finishes before the next one is started
+        if (!pendingGroups.isEmpty()) {
+            this.cloudSim.send(
+                    datacenter,
+                    datacenter,
+                    interval + 1.0,
+                    CloudSimTags.VM_UPDATE_CLOUDLET_PROCESSING,
+                    ResubmitAnchor.THE_VALUE
+            );
+        }
     }
 
     private void scheduleAdditionalCloudletProcessingEvent(final List<Cloudlet> jobs) {
@@ -202,6 +252,8 @@ public class CloudSimProxy {
         long start = System.nanoTime();
         final double target = this.cloudSim.clock() + interval;
 
+        startNextGroupIfReady();
+        keepSimulationAliveUntilNextGroup(interval);
         scheduleJobsUntil(target);
 
         int i = 0;
@@ -341,7 +393,7 @@ public class CloudSimProxy {
         previousIntervalJobId = nextVmId;
         List<Cloudlet> jobsToSubmit = new ArrayList<>();
 
-        while (toAddJobId < this.jobs.size() && this.jobs.get(toAddJobId).getSubmissionDelay() <= target) {
+        while (toAddJobId < releasedJobsCount && this.jobs.get(toAddJobId).getSubmissionDelay() <= target) {
             // we process every cloudlet only once here...
             final Cloudlet cloudlet = this.jobs.get(toAddJobId);
 

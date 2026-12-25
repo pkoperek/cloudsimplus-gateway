@@ -6,9 +6,11 @@ import org.cloudbus.cloudsim.cloudlets.Cloudlet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static org.apache.commons.math3.stat.StatUtils.percentile;
@@ -94,11 +96,15 @@ public class WrappedSimulation {
         this.vmCounter.initializeCapacity(CloudSimProxy.MEDIUM, initialVmsCount.get(CloudSimProxy.MEDIUM));
         this.vmCounter.initializeCapacity(CloudSimProxy.LARGE, initialVmsCount.get(CloudSimProxy.LARGE));
 
-        List<Cloudlet> cloudlets = initialJobsDescriptors
+        // TreeMap: groups are processed in the order of their numbers
+        final Map<Integer, List<Cloudlet>> cloudletsByGroup = initialJobsDescriptors
                 .stream()
-                .map(CloudletDescriptor::toCloudlet)
-                .collect(Collectors.toList());
-        cloudSimProxy = new CloudSimProxy(settings, initialVmsCount, cloudlets, simulationSpeedUp);
+                .collect(Collectors.groupingBy(
+                        CloudletDescriptor::getGroup,
+                        TreeMap::new,
+                        Collectors.mapping(CloudletDescriptor::toCloudlet, Collectors.toList())));
+        cloudSimProxy = new CloudSimProxy(
+                settings, initialVmsCount, new ArrayList<>(cloudletsByGroup.values()), simulationSpeedUp);
 
         double[] obs = getObservation();
         return new ResetResult(obs);

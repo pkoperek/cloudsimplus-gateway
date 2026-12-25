@@ -165,7 +165,8 @@ public class SimulationFactory {
                             splittedId,
                             cloudletDescriptor.getSubmissionDelay(),
                             totalMipsNotZero,
-                            fractionOfCores);
+                            fractionOfCores,
+                            cloudletDescriptor.getGroup());
                     splitted.add(splittedDescriptor);
                     splittedId++;
                     numberOfCores -= hostPeCnt;
@@ -205,7 +206,8 @@ public class SimulationFactory {
                 cloudletDescriptor.getJobId(),
                 submissionDelay,
                 newMi,
-                numberOfCores
+                numberOfCores,
+                cloudletDescriptor.getGroup()
         );
     }
 

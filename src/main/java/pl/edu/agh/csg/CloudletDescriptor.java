@@ -8,16 +8,26 @@ import org.cloudbus.cloudsim.utilizationmodels.UtilizationModelFull;
 import java.util.Objects;
 
 public class CloudletDescriptor {
+    public static final int DEFAULT_GROUP = 0;
+
     private final int jobId;
     private final long submissionDelay;
     private final long mi;
     private final int numberOfCores;
+    // jobs are submitted group by group, submissionDelay is relative to the start of the group;
+    // when missing in JSON, gson leaves it as 0 == DEFAULT_GROUP
+    private final int group;
 
     public CloudletDescriptor(int jobId, long submissionDelay, long mi, int numberOfCores) {
+        this(jobId, submissionDelay, mi, numberOfCores, DEFAULT_GROUP);
+    }
+
+    public CloudletDescriptor(int jobId, long submissionDelay, long mi, int numberOfCores, int group) {
         this.jobId = jobId;
         this.submissionDelay = submissionDelay;
         this.mi = mi;
         this.numberOfCores = numberOfCores;
+        this.group = group;
     }
 
     public int getJobId() {
@@ -36,6 +46,10 @@ public class CloudletDescriptor {
         return numberOfCores;
     }
 
+    public int getGroup() {
+        return group;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -44,12 +58,13 @@ public class CloudletDescriptor {
         return getJobId() == that.getJobId() &&
                 getSubmissionDelay() == that.getSubmissionDelay() &&
                 getMi() == that.getMi() &&
-                getNumberOfCores() == that.getNumberOfCores();
+                getNumberOfCores() == that.getNumberOfCores() &&
+                getGroup() == that.getGroup();
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getJobId(), getSubmissionDelay(), getMi(), getNumberOfCores());
+        return Objects.hash(getJobId(), getSubmissionDelay(), getMi(), getNumberOfCores(), getGroup());
     }
 
     @Override
@@ -59,6 +74,7 @@ public class CloudletDescriptor {
                 ", submissionDelay=" + submissionDelay +
                 ", mi=" + mi +
                 ", numberOfCores=" + numberOfCores +
+                ", group=" + group +
                 '}';
     }
 
