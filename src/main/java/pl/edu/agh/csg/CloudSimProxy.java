@@ -390,7 +390,7 @@ public class CloudSimProxy {
     }
 
     private void scheduleJobsUntil(double target) {
-        previousIntervalJobId = nextVmId;
+        previousIntervalJobId = toAddJobId;
         List<Cloudlet> jobsToSubmit = new ArrayList<>();
 
         while (toAddJobId < releasedJobsCount && this.jobs.get(toAddJobId).getSubmissionDelay() <= target) {
@@ -494,6 +494,7 @@ public class CloudSimProxy {
         int i = 0;
         for (Vm vm : input) {
             memPercentUsage[i] = vm.getRam().getPercentUtilization();
+            i++;
         }
         return memPercentUsage;
     }
