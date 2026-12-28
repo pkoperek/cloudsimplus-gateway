@@ -171,7 +171,8 @@ public class WrappedSimulation {
         return new SimulationStepResult(
                 done,
                 observation,
-                reward
+                reward,
+                cloudSimProxy.getState()
         );
     }
 

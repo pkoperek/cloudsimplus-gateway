@@ -452,6 +452,38 @@ public class CloudSimProxy {
         return reduce.orElse(0L);
     }
 
+    /**
+     * Running VMs, their cores and all the jobs submitted so far. Times and MI are converted back to the values
+     * from before applying the speedup (MI might be lower than in the input because of rounding).
+     */
+    public SimulationState getState() {
+        final Map<String, Long> vms = new HashMap<>();
+        final Map<String, Long> cores = new HashMap<>();
+        for (String type : new String[]{SMALL, MEDIUM, LARGE}) {
+            vms.put(type, 0L);
+            cores.put(type, 0L);
+        }
+        for (Vm vm : broker.getVmExecList()) {
+            vms.merge(vm.getDescription(), 1L, Long::sum);
+            cores.merge(vm.getDescription(), vm.getNumberOfPes(), Long::sum);
+        }
+
+        final List<SimulationState.Job> submittedJobs = new ArrayList<>(toAddJobId);
+        for (Cloudlet cloudlet : jobs.subList(0, toAddJobId)) {
+            final boolean finished = finishedIds.contains(cloudlet.getId());
+            final boolean started = finished || cloudlet.getStatus() == Cloudlet.Status.INEXEC;
+            submittedJobs.add(new SimulationState.Job(
+                    cloudlet.getId(),
+                    originalSubmissionDelay.get(cloudlet.getId()) * simulationSpeedUp,
+                    started ? cloudlet.getExecStartTime() * simulationSpeedUp : null,
+                    finished ? cloudlet.getFinishTime() * simulationSpeedUp : null,
+                    (long) (cloudlet.getLength() * simulationSpeedUp),
+                    cloudlet.getNumberOfPes()));
+        }
+
+        return new SimulationState(clock() * simulationSpeedUp, vms, cores, submittedJobs);
+    }
+
     public double[] getVmCpuUsage() {
         List<Vm> input = broker.getVmExecList();
         double[] cpuPercentUsage = new double[input.size()];
