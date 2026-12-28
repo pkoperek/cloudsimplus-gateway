@@ -18,6 +18,7 @@ public class SimulationSettings {
     private final boolean printJobsPeriodically;
     private final boolean payingForTheFullHour;
     private final boolean storeCreatedCloudletsDatacenterBroker;
+    private final boolean keepOneVmOfEachSize;
 
     public SimulationSettings() {
         // Host size is big enough to host a m5a.2xlarge VM
@@ -37,6 +38,9 @@ public class SimulationSettings {
         printJobsPeriodically = Boolean.parseBoolean(withDefault("PRINT_JOBS_PERIODICALLY", "false"));
         payingForTheFullHour = Boolean.parseBoolean(withDefault("PAYING_FOR_THE_FULL_HOUR", "false"));
         storeCreatedCloudletsDatacenterBroker = Boolean.parseBoolean(withDefault("STORE_CREATED_CLOUDLETS_DATACENTER_BROKER", "false"));
+
+        // when disabled only the last SMALL VM is protected from being removed
+        keepOneVmOfEachSize = Boolean.parseBoolean(withDefault("KEEP_ONE_VM_OF_EACH_SIZE", "false"));
     }
 
     @Override
@@ -55,6 +59,7 @@ public class SimulationSettings {
                 "\n, maxVmsPerSize=" + maxVmsPerSize +
                 "\n, printJobsPeriodically=" + printJobsPeriodically +
                 "\n, payingForTheFullHour=" + payingForTheFullHour +
+                "\n, keepOneVmOfEachSize=" + keepOneVmOfEachSize +
                 "\n}";
     }
 
@@ -129,5 +134,9 @@ public class SimulationSettings {
 
     public boolean isStoreCreatedCloudletsDatacenterBroker() {
         return storeCreatedCloudletsDatacenterBroker;
+    }
+
+    public boolean isKeepOneVmOfEachSize() {
+        return keepOneVmOfEachSize;
     }
 }

@@ -561,7 +561,7 @@ public class CloudSimProxy {
     }
 
     private boolean canKillVm(String type, int size) {
-        if (SMALL.equals(type)) {
+        if (settings.isKeepOneVmOfEachSize() || SMALL.equals(type)) {
             return size > 1;
         }
 
